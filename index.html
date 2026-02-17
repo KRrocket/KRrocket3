@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Crash Game - Ракета</title>
+    <style>
+        body { background: #1a1a2e; color: white; font-family: sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .game-container { text-align: center; background: #16213e; padding: 40px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); width: 300px; }
+        #multiplier { font-size: 4rem; font-weight: bold; margin: 20px 0; transition: color 0.1s; }
+        .growing { color: #4ecca3; }
+        .crashed { color: #e94560; }
+        button { padding: 15px 30px; font-size: 1.2rem; cursor: pointer; border: none; border-radius: 10px; background: #0f3460; color: white; transition: 0.3s; width: 100%; }
+        button:hover { background: #533483; }
+        button:disabled { background: #555; cursor: not-allowed; }
+        #status { margin-top: 20px; height: 20px; color: #999; }
+    </style>
+</head>
+<body>
+
+<div class="game-container">
+    <div id="status">Нажмите Старт</div>
+    <div id="multiplier" class="growing">1.00x</div>
+    <button id="actionBtn">ПОСТАВИТЬ</button>
+</div>
+
+<script>
+    const multiplierDisplay = document.getElementById('multiplier');
+    const actionBtn = document.getElementById('actionBtn');
+    const statusDisplay = document.getElementById('status');
+
+    let currentMultiplier = 1.00;
+    let crashPoint = 0;
+    let gameInterval = null;
+    let isPlaying = false;
+    let hasCashedOut = false;
+
+    // Логика определения точки взрыва (на клиенте — только для примера!)
+    function generateCrashPoint() {
+        // В реальном казино это значение приходит С СЕРВЕРА
+        const rand = Math.random();
+        // Простая формула: чем выше множитель, тем меньше шанс
+        return (1 / (rand || 0.01)).toFixed(2);
+    }
+
+    function startGame() {
+        currentMultiplier = 1.00;
+        crashPoint = parseFloat(generateCrashPoint());
+        isPlaying = true;
+        hasCashedOut = false;
+        
+        multiplierDisplay.className = 'growing';
+        actionBtn.innerText = 'ЗАБРАТЬ';
+        statusDisplay.innerText = 'Ракета летит...';
+
+        gameInterval = setInterval(() => {
+            currentMultiplier += 0.01 * (currentMultiplier * 0.5); // Ускорение роста
+            multiplierDisplay.innerText = currentMultiplier.toFixed(2) + 'x';
+
+            if (currentMultiplier >= crashPoint) {
+                gameOver();
+            }
+        }, 100);
+    }
+
+    function gameOver() {
+        clearInterval(gameInterval);
+        isPlaying = false;
+        multiplierDisplay.innerText = crashPoint.toFixed(2) + 'x';
+        multiplierDisplay.className = 'crashed';
+        statusDisplay.innerText = 'БАБАХ!';
+        actionBtn.innerText = 'ПОПРОБОВАТЬ СНОВА';
+        actionBtn.disabled = false;
+    }
+
+    function cashOut() {
+        if (!isPlaying || hasCashedOut) return;
+        
+        hasCashedOut = true;
+        statusDisplay.innerText = `Вы забрали: ${currentMultiplier.toFixed(2)}x!`;
+        actionBtn.disabled = true;
+        // Мы не останавливаем игру здесь, ракета летит дальше до взрыва
+    }
+
+    actionBtn.addEventListener('click', () => {
+        if (!isPlaying) {
+            startGame();
+        } else {
+            cashOut();
+        }
+    });
+</script>
+
+</body>
+</html>
